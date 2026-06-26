@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Диагностика денежного стоп-слива</title>
+  <style>
+    :root{
+      --coal:#2A2A2A;--steel:#4A6A8A;--copper:#C07030;--stone:#F5F0E8;--white:#fff;
+      --text:#2A2A2A;--muted:rgba(42,42,42,.68);--line:rgba(42,42,42,.12);
+      --copper-soft:rgba(192,112,48,.14);--steel-soft:rgba(74,106,138,.12);
+      --shadow:0 24px 70px rgba(42,42,42,.13);--radius:28px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;min-height:100vh;color:var(--text);
+      font-family:Roboto,Arial,Helvetica,sans-serif;
+      background:
+        radial-gradient(circle at top left,rgba(192,112,48,.13),transparent 32%),
+        radial-gradient(circle at bottom right,rgba(74,106,138,.13),transparent 34%),
+        var(--stone);
+    }
+    button,input{font-family:inherit}
+    a{color:inherit}
+    .page{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:28px 0 46px}
+    .layout{background:rgba(255,255,255,.72);border:1px solid var(--line);border-radius:34px;box-shadow:var(--shadow);overflow:hidden}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 28px;background:var(--coal);color:var(--stone)}
+    .brand{display:flex;align-items:center;gap:14px;min-width:0}
+    .brand-mark{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;background:var(--copper);color:var(--stone);font-family:"Roboto Slab",Georgia,serif;font-weight:700;font-size:22px;flex:0 0 auto}
+    .brand small{display:block;color:rgba(245,240,232,.72);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px}
+    .brand strong{display:block;font-family:"Roboto Slab",Georgia,serif;font-size:18px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .top-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:1px solid rgba(245,240,232,.22);color:var(--stone);border-radius:999px;padding:11px 16px;font-size:14px;transition:.25s ease;white-space:nowrap}
+    .top-link:hover{border-color:var(--copper);background:rgba(192,112,48,.16);transform:translateY(-1px)}
+    .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;padding:54px 46px 42px;align-items:center}
+    .label,.result-label{display:inline-flex;align-items:center;gap:8px;color:var(--steel);background:var(--steel-soft);border:1px solid rgba(74,106,138,.18);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+    .dot{width:7px;height:7px;border-radius:99px;background:var(--copper);display:inline-block;flex:0 0 auto}
+    h1,h2,h3{font-family:"Roboto Slab",Georgia,"Times New Roman",serif}
+    h1{margin:20px 0 16px;font-size:clamp(36px,5vw,62px);line-height:.98;letter-spacing:-.04em;color:var(--coal)}
+    .hero-text{margin:0;color:rgba(42,42,42,.76);font-size:18px;line-height:1.7;max-width:640px}
+    .hero-card,.quiz-card,.result-card{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);position:relative;overflow:hidden}
+    .hero-card{padding:28px}
+    .hero-card:before,.result-card:before{content:"";position:absolute;inset:16px;border:1px solid rgba(192,112,48,.18);border-radius:20px;pointer-events:none}
+    .hero-card>*{position:relative;z-index:1}
+    .card-title{margin:0 0 14px;font-size:25px;line-height:1.15;color:var(--coal)}
+    .benefits{display:grid;gap:12px;padding:0;margin:18px 0 24px;list-style:none}
+    .benefits li{display:grid;grid-template-columns:18px 1fr;gap:10px;color:rgba(42,42,42,.74);line-height:1.5}
+    .benefits li:before{content:"•";color:var(--copper);font-weight:700;font-size:22px;line-height:.9}
+    .field{display:grid;gap:8px;margin:18px 0}
+    .field label{color:var(--muted);font-size:14px}
+    .field input{width:100%;border:1px solid var(--line);background:var(--stone);border-radius:18px;padding:15px 16px;color:var(--coal);outline:none;font-size:16px}
+    .field input:focus{border-color:var(--copper);box-shadow:0 0 0 4px var(--copper-soft)}
+    .btn{border:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:15px 22px;font-size:16px;line-height:1.2;font-weight:700;text-decoration:none;transition:.25s ease;text-align:center}
+    .btn-primary{background:var(--copper);color:var(--stone);box-shadow:0 14px 32px rgba(192,112,48,.24)}
+    .btn-primary:hover{background:#a85f29;transform:translateY(-2px);box-shadow:0 18px 38px rgba(192,112,48,.28)}
+    .btn-secondary{background:transparent;color:var(--coal);border:1px solid var(--line)}
+    .btn-secondary:hover{border-color:rgba(192,112,48,.5);background:var(--copper-soft);transform:translateY(-1px)}
+    .note{margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.55}
+    .info-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:0 46px 44px}
+    .info-item{background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:24px;padding:20px}
+    .info-item strong{display:block;font-family:"Roboto Slab",Georgia,serif;color:var(--coal);font-size:18px;margin-bottom:8px}
+    .info-item span{color:var(--muted);line-height:1.55;font-size:14px}
+
+    .marathon-about{padding:0 46px 44px}
+    .marathon-panel{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretch;background:var(--coal);color:var(--stone);border-radius:28px;padding:30px;border:1px solid rgba(42,42,42,.12);position:relative;overflow:hidden}
+    .marathon-panel::before{content:"";position:absolute;width:260px;height:260px;right:-130px;top:-130px;border-radius:50%;background:rgba(192,112,48,.22)}
+    .marathon-panel::after{content:"";position:absolute;inset:16px;border:1px solid rgba(245,240,232,.12);border-radius:20px;pointer-events:none}
+    .marathon-panel>*{position:relative;z-index:1}
+    .marathon-panel h2{margin:0 0 12px;color:var(--stone);font-size:clamp(28px,3.4vw,42px);line-height:1.08;letter-spacing:-.025em}
+    .marathon-panel p{margin:0;color:rgba(245,240,232,.76);line-height:1.7}
+    .marathon-facts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:20px}
+    .marathon-fact{background:rgba(255,255,255,.06);border:1px solid rgba(245,240,232,.12);border-radius:18px;padding:14px}
+    .marathon-fact strong{display:block;color:#E7B27A;font-family:"Roboto Slab",Georgia,serif;font-size:16px;margin-bottom:5px}
+    .marathon-fact span{display:block;color:rgba(245,240,232,.72);font-size:14px;line-height:1.45}
+    .marathon-list{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+    .marathon-list li{display:grid;grid-template-columns:18px 1fr;gap:10px;color:rgba(245,240,232,.78);line-height:1.5}
+    .marathon-list li::before{content:"•";color:var(--copper);font-size:22px;line-height:.85;font-weight:700}
+    .marathon-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .marathon-panel .btn-secondary{color:var(--stone);border-color:rgba(245,240,232,.22)}
+    .marathon-panel .btn-secondary:hover{background:rgba(245,240,232,.08);border-color:rgba(245,240,232,.36)}
+
+    .quiz-area{padding:0 46px 46px}
+    .quiz-card,.result-card{display:none;padding:30px}
+    .quiz-card.active,.result-card.active{display:block}
+    .quiz-card>*,.result-card>*{position:relative;z-index:1}
+    .progress{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:26px;color:var(--muted);font-size:14px}
+    .progress-track{flex:1;height:8px;border-radius:999px;background:rgba(42,42,42,.08);overflow:hidden}
+    .progress-bar{width:0;height:100%;background:var(--copper);border-radius:inherit;transition:width .32s ease}
+    .question-title{margin:0 0 12px;color:var(--coal);font-size:clamp(27px,3.8vw,42px);line-height:1.12;letter-spacing:-.025em}
+    .question-note{margin:0 0 22px;color:var(--muted);line-height:1.65;font-size:16px}
+    .options{display:grid;gap:12px;margin:22px 0}
+    .option{width:100%;text-align:left;border:1px solid var(--line);background:var(--stone);color:var(--coal);border-radius:20px;padding:17px 18px;cursor:pointer;transition:.2s ease;font-size:16px;line-height:1.45}
+    .option:hover{border-color:rgba(192,112,48,.55);background:rgba(245,240,232,.74);transform:translateY(-1px)}
+    .option.selected{border-color:var(--copper);background:var(--copper-soft);box-shadow:inset 0 0 0 1px rgba(192,112,48,.15)}
+    .warning{display:none;margin:8px 0 0;color:#9A4B22;font-weight:700;line-height:1.4}
+    .warning.show{display:block}
+    .nav{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+    .result-card.active{animation:resultAppear .85s cubic-bezier(.16,1,.3,1) both}
+    .result-card.active:after{content:"";position:absolute;width:320px;height:320px;right:-160px;top:-160px;background:radial-gradient(circle,rgba(192,112,48,.16),transparent 68%);opacity:0;animation:softGlow 1.2s ease .2s forwards;pointer-events:none}
+    @keyframes resultAppear{from{opacity:0;transform:translateY(22px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+    @keyframes softGlow{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+    .reveal{opacity:0;transform:translateY(16px)}
+    .result-card.active .reveal{animation:fadeUp .68s ease forwards}
+    .delay-1{animation-delay:.08s}.delay-2{animation-delay:.20s}.delay-3{animation-delay:.32s}.delay-4{animation-delay:.44s}.delay-5{animation-delay:.56s}
+    @keyframes fadeUp{to{opacity:1;transform:translateY(0)}}
+    .result-title{margin:18px 0 14px;color:var(--coal);font-size:clamp(32px,4.4vw,54px);line-height:1;letter-spacing:-.035em}
+    .result-lead{margin:0;color:rgba(42,42,42,.76);font-size:18px;line-height:1.7}
+    .result-grid{display:grid;grid-template-columns:1fr .92fr;gap:16px;margin-top:24px}
+    .box{background:var(--stone);border:1px solid var(--line);border-radius:24px;padding:22px}
+    .box h3{margin:0 0 12px;color:var(--coal);font-size:22px;line-height:1.2}
+    .box p{margin:0;color:rgba(42,42,42,.74);line-height:1.65}
+    .loss-list{margin:0;padding-left:20px;color:rgba(42,42,42,.74);line-height:1.65}
+    .signal{margin-top:14px}.signal-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:9px;color:var(--muted);font-size:14px}
+    .signal-track{height:9px;border-radius:999px;background:rgba(42,42,42,.1);overflow:hidden}
+    .signal-bar{width:0;height:100%;background:var(--copper);border-radius:inherit;transition:width .8s ease .35s}
+    .dark-cta{margin-top:18px;background:var(--coal);color:var(--stone);border-radius:26px;padding:26px;overflow:hidden;position:relative}
+    .dark-cta:before{content:"";position:absolute;width:240px;height:240px;right:-120px;top:-120px;border-radius:999px;background:rgba(192,112,48,.2)}
+    .dark-cta>*{position:relative;z-index:1}
+    .dark-cta h3{margin:0 0 12px;color:var(--stone);font-size:28px;line-height:1.18}
+    .dark-cta p{margin:0;color:rgba(245,240,232,.78);line-height:1.7}
+    .days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:20px 0 22px}
+    .day{border:1px solid rgba(245,240,232,.13);border-radius:16px;padding:11px 8px;background:rgba(255,255,255,.05);color:rgba(245,240,232,.76);text-align:center;font-size:12px;line-height:1.25}
+    .day strong{display:block;color:#E7B27A;margin-bottom:4px;font-size:13px}
+    .cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+    .dark-cta .btn-secondary,.footer .btn-secondary{color:var(--stone);border-color:rgba(245,240,232,.22)}
+    .dark-cta .btn-secondary:hover,.footer .btn-secondary:hover{background:rgba(245,240,232,.08);border-color:rgba(245,240,232,.36)}
+    .footer{padding:30px 46px 38px;background:var(--coal);color:var(--stone)}
+    .footer-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;border-top:1px solid rgba(245,240,232,.12);padding-top:24px}
+    .footer h3{margin:0 0 8px;font-size:22px;color:var(--stone)}
+    .footer p{margin:0;color:rgba(245,240,232,.7);line-height:1.55}
+    .footer-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
+    .hidden{display:none!important}
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr;padding:38px 26px 30px}.info-row{grid-template-columns:1fr;padding:0 26px 32px}.quiz-area{padding:0 26px 34px}.result-grid{grid-template-columns:1fr}.days{grid-template-columns:repeat(2,1fr)}.footer{padding:28px 26px 34px}.footer-inner{flex-direction:column;align-items:flex-start}.footer-actions{width:100%;justify-content:stretch}.footer-actions .btn{flex:1}
+    }
+    @media(max-width:560px){
+      .page{width:min(100% - 18px,1080px);padding:14px 0 28px}.layout{border-radius:24px}.top{flex-direction:column;align-items:flex-start;padding:18px}.brand strong{white-space:normal}.top-link{width:100%}.hero{padding:30px 18px 24px}.hero-card,.quiz-card,.result-card{border-radius:22px;padding:22px}.info-row{padding:0 18px 26px}.quiz-area{padding:0 18px 28px}.progress{flex-direction:column;align-items:stretch}.nav,.cta-row{flex-direction:column}.btn{width:100%}.days{grid-template-columns:1fr}.footer{padding:26px 18px 30px}h1{font-size:38px}
+    }
+  </style>
+</head>
+
+<body>
+  <main class="page">
+    <section class="layout">
+      <header class="top">
+        <div class="brand">
+          <div class="brand-mark">Л</div>
+          <div>
+            <small>Людмила Караяни · нумеролог</small>
+            <strong>Диагностика денежного стоп-слива</strong>
+          </div>
+        </div>
+        <a class="top-link" href="https://t.me/numerologiia" target="_blank" rel="noopener">Telegram-канал</a>
+      </header>
+
+      <section class="hero" id="startScreen">
+        <div>
+          <span class="label"><span class="dot"></span>8 вопросов · 3 минуты</span>
+          <h1>Где у тебя главный денежный стоп-слив?</h1>
+          <p class="hero-text">
+            Ну смотрите: иногда дело не в том, что вы мало стараетесь. Иногда деньги просто уходят через старую
+            конструкцию — хаос, усталость, «я должна», подвешенные истории или страх проявляться.
+            Эта диагностика поможет честно увидеть, где сейчас течёт ваш денежный фундамент.
+          </p>
+        </div>
+
+        <aside class="hero-card">
+          <h2 class="card-title">Что будет в конце</h2>
+          <ul class="benefits">
+            <li>Ваш главный денежный стоп-слив без мистики и запугивания.</li>
+            <li>Короткое объяснение, почему сценарий может повторяться.</li>
+            <li>Первый конкретный шаг на ближайшие 24 часа.</li>
+            <li>Подсказка, какой день марафона вам особенно важен.</li>
+          </ul>
+
+          <div class="field">
+            <label for="userName">Имя — чтобы результат звучал лично. Можно оставить пустым.</label>
+            <input id="userName" type="text" placeholder="Например: Анна" autocomplete="name" />
+          </div>
+
+          <button class="btn btn-primary" id="startBtn" type="button">Начать диагностику</button>
+
+          <p class="note">
+            Это не приговор и не прогноз. Это мягкая самодиагностика, чтобы посмотреть честно:
+            что не работает — и что пора перестроить.
+          </p>
+        </aside>
+      </section>
+
+      <section class="info-row" id="infoRow">
+        <div class="info-item">
+          <strong>Без «волшебной таблетки»</strong>
+          <span>Здесь не обещаем лёгкие деньги за три дня. Смотрим на реальность спокойно и по делу.</span>
+        </div>
+        <div class="info-item">
+          <strong>Без осуждения</strong>
+          <span>Можно признаться: «я устала», «у меня снова так», «я не понимаю, куда всё уходит».</span>
+        </div>
+        <div class="info-item">
+          <strong>С опорой</strong>
+          <span>В результате будет не просто описание, а первый кирпичик для новой денежной конструкции.</span>
+        </div>
+      </section>
+
+
+      <section class="marathon-about" id="marathonAbout">
+        <div class="marathon-panel">
+          <div>
+            <span class="label"><span class="dot"></span> Марафон после диагностики</span>
+            <h2>Летний денежный стоп-слив</h2>
+            <p>
+              Если в результате вы узнали себя — представляете, это уже не «просто опять так вышло».
+              Это точка, где можно перестать латать старую конструкцию и начать собирать новый денежный фундамент.
+            </p>
+
+            <div class="marathon-facts">
+              <div class="marathon-fact">
+                <strong>Старт</strong>
+                <span>14 июля 2026</span>
+              </div>
+              <div class="marathon-fact">
+                <strong>Стоимость</strong>
+                <span>490 ₽</span>
+              </div>
+              <div class="marathon-fact">
+                <strong>Формат</strong>
+                <span>7 дней в закрытом Telegram-чате</span>
+              </div>
+              <div class="marathon-fact">
+                <strong>Оплата</strong>
+                <span>по номеру телефона через СБП</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin:0 0 14px;color:var(--stone);font-size:24px;">Что внутри марафона</h3>
+            <ul class="marathon-list">
+              <li>7 голосовых уроков от Людмилы — коротко, честно и по делу.</li>
+              <li>Дневник марафона в формате А4 и мобильной версии.</li>
+              <li>Дневник благодарности — чтобы возвращать опору, а не жить в вечной тревоге.</li>
+              <li>Нейромедитация на разрыв энергетических связей.</li>
+              <li>Бонус — денежная энергия по дате рождения.</li>
+            </ul>
+
+            <div class="marathon-actions">
+              <a class="btn btn-primary" href="https://t.me/liuda_karayani" target="_blank" rel="noopener">
+                Записаться за 490 ₽
+              </a>
+              <a class="btn btn-secondary" href="https://t.me/numerologiia" target="_blank" rel="noopener">
+                Узнать больше в канале
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="quiz-area">
+        <div class="quiz-card" id="quizCard">
+          <div class="progress">
+            <span id="progressText">Вопрос 1 из 8</span>
+            <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+          </div>
+          <h2 class="question-title" id="questionTitle"></h2>
+          <p class="question-note" id="questionNote"></p>
+          <div class="options" id="options"></div>
+          <p class="warning" id="warning">Выберите один вариант, чтобы продолжить.</p>
+          <div class="nav">
+            <button class="btn btn-secondary" id="prevBtn" type="button">← Назад</button>
+            <button class="btn btn-primary" id="nextBtn" type="button">Дальше →</button>
+          </div>
+        </div>
+
+        <div class="result-card" id="resultCard">
+          <div class="reveal delay-1">
+            <span class="result-label"><span class="dot"></span>Ваш результат</span>
+            <h2 class="result-title" id="resultTitle"></h2>
+            <p class="result-lead" id="resultLead"></p>
+          </div>
+
+          <div class="result-grid reveal delay-2">
+            <div class="box">
+              <h3>Что этот сценарий может забирать</h3>
+              <ul class="loss-list" id="lossList"></ul>
+            </div>
+            <div class="box">
+              <h3>Сила сигнала</h3>
+              <p>Чем выше показатель, тем чаще ваши ответы указывали именно на этот денежный стоп-слив.</p>
+              <div class="signal">
+                <div class="signal-head"><span>По ответам</span><strong id="resultSignal">0 из 5</strong></div>
+                <div class="signal-track" aria-hidden="true"><div class="signal-bar" id="resultSignalBar"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="box reveal delay-3" style="margin-top:18px">
+            <h3>На что ещё обратить внимание</h3>
+            <p id="extraZones"></p>
+          </div>
+
+          <div class="box reveal delay-4" style="margin-top:18px">
+            <h3>Первый шаг на 24 часа</h3>
+            <p id="firstStep"></p>
+          </div>
+
+          <div class="dark-cta reveal delay-5">
+            <h3>Хотите глубже?</h3>
+            <p id="ctaText"></p>
+
+            <div class="days" aria-label="Программа марафона">
+              <div class="day"><strong>День 1</strong>Куда утекают деньги</div>
+              <div class="day"><strong>День 2</strong>Хаос, который жрёт деньги</div>
+              <div class="day"><strong>День 3</strong>Долги и подвешенные истории</div>
+              <div class="day"><strong>День 4</strong>Старые «я должна»</div>
+              <div class="day"><strong>День 5</strong>Траты из усталости</div>
+              <div class="day"><strong>День 6</strong>Родовые фразы про деньги</div>
+              <div class="day"><strong>День 7</strong>Денежный фокус на 30 дней</div>
+            </div>
+
+            <div class="cta-row">
+              <a class="btn btn-primary" href="https://t.me/liuda_karayani" target="_blank" rel="noopener">Написать Людмиле</a>
+              <a class="btn btn-secondary" href="https://t.me/numerologiia" target="_blank" rel="noopener">Узнать больше в канале</a>
+              <button class="btn btn-secondary" id="copyBtn" type="button">Скопировать результат</button>
+              <button class="btn btn-secondary" id="restartBtn" type="button">Пройти ещё раз</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div>
+            <h3>Хотите глубже?</h3>
+            <p>
+              Загляните в мой канал: там я разбираю, почему одни и те же сценарии повторяются
+              в деньгах, отношениях и жизни — и что с этим делать по-человечески.
+            </p>
+          </div>
+          <div class="footer-actions">
+            <a class="btn btn-primary" href="https://t.me/numerologiia" target="_blank" rel="noopener">Перейти в канал</a>
+            <a class="btn btn-secondary" href="https://t.me/liuda_karayani" target="_blank" rel="noopener">Написать мне</a>
+          </div>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    const categories = {
+      chaos: {
+        label: "Деньги утекают через хаос",
+        title: "Ваш главный денежный стоп-слив — хаос",
+        lead: "внутри может быть ощущение, что вы постоянно держите всё в голове: оплаты, покупки, задачи, обещания, планы. Деньги в таком сценарии уходят не одной большой суммой, а маленькими ручейками. И потом хочется сказать: «Блин, вроде ничего такого не покупала, а где всё?»",
+        losses: ["ясную картину, сколько приходит и куда уходит;","спокойствие в решениях и тратах;","ощущение, что вы управляете деньгами, а не тушите пожары."],
+        firstStep: "Сегодня выпишите 7 последних трат без оценки и самокритики. Рядом отметьте: это было по плану, из тревоги, из усталости или просто «на автомате».",
+        marathon: "Вам особенно важны День 1 «Куда утекают деньги» и День 2 «Хаос, который жрёт деньги»."
+      },
+      fatigue: {
+        label: "Деньги утекают через усталость",
+        title: "Ваш главный денежный стоп-слив — усталость",
+        lead: "вы можете долго держаться, быть сильной, тащить на себе дела, людей и обязательства. А потом деньги уходят не потому, что это правда нужно, а чтобы хоть как-то выдохнуть. Усталость начинает управлять покупками, решениями и настроением.",
+        losses: ["живой интерес к жизни и своим желаниям;","деньги, которые уходят на компенсацию усталости;","силы, которые можно было бы вложить в устойчивость и рост."],
+        firstStep: "Перед каждой необязательной покупкой в течение суток задайте себе вопрос: «Я правда этого хочу — или я просто устала?» Ответ запишите одной фразой.",
+        marathon: "Вам особенно важен День 5 «Траты из усталости» и ежедневная практика благодарности."
+      },
+      duty: {
+        label: "Деньги утекают через старое «я должна»",
+        title: "Ваш главный денежный стоп-слив — «я должна»",
+        lead: "вы можете много отдавать, соглашаться, спасать, помогать и тянуть. Снаружи вроде всё благородно. Но если честно посмотреть, деньги и силы уходят на чужие ожидания, чувство вины и привычку быть хорошей для всех.",
+        losses: ["право выбирать себя без чувства вины;","свободные деньги на свои цели;","лёгкость в отказах и честных договорённостях."],
+        firstStep: "Выпишите 3 ситуации, где недавно сказали «да», хотя внутри было «нет». Рядом напишите, чего вы на самом деле хотели.",
+        marathon: "Вам особенно важен День 4 «Старые “я должна”»."
+      },
+      debts: {
+        label: "Деньги утекают через долги и подвешенные истории",
+        title: "Ваш главный денежный стоп-слив — подвешенные истории",
+        lead: "ваше внимание могут держать незакрытые платежи, старые обещания, долги, неудобные разговоры или договорённости. Даже если сумма не огромная, внутренний фон от этого может быть тяжёлым. Как будто в доме есть комната, куда не хочется заходить.",
+        losses: ["ощущение чистого финансового поля;","смелость спокойно смотреть на цифры;","энергию, которая уходит на избегание и внутренний шум."],
+        firstStep: "Составьте список всех подвешенных денежных историй: долги, обещания, платежи, договорённости. Пока ничего не решайте — просто выведите это из головы на бумагу.",
+        marathon: "Вам особенно важен День 3 «Долги и подвешенные истории»."
+      },
+      lineage: {
+        label: "Деньги утекают через родовые фразы",
+        title: "Ваш главный денежный стоп-слив — родовые фразы про деньги",
+        lead: "внутри могут звучать старые семейные правила: «деньги тяжело даются», «не жили богато», «много хочешь», «не высовывайся». Умом вы можете быть с ними не согласны. Но решения всё равно иногда строятся на этом старом фундаменте.",
+        losses: ["разрешение жить спокойнее и богаче;","свободу хотеть больше без стыда;","новый денежный сценарий, который выбираете уже вы."],
+        firstStep: "Запишите 5 фраз про деньги, которые слышали в семье. Отметьте одну, которую больше не хотите нести дальше.",
+        marathon: "Вам особенно важен День 6 «Родовые фразы про деньги» и бонус «денежная энергия по дате рождения»."
+      },
+      visibility: {
+        label: "Деньги утекают через страх проявляться",
+        title: "Ваш главный денежный стоп-слив — страх проявляться",
+        lead: "у вас может быть опыт, знания и сила. Но когда нужно заявить о себе, назвать цену, показать ценность или выйти к людям, включается страх оценки. И тогда деньги не приходят не потому, что потенциала нет, а потому что вас просто не видно.",
+        losses: ["клиентов и возможности, которые могли бы прийти через проявленность;","уверенность в своей цене и ценности;","ощущение: «я имею право быть видимой»."],
+        firstStep: "Сделайте один маленький шаг в проявленность: напишите пост, сторис или сообщение с фразой «Я могу быть полезна тем, кто…» и допишите свою тему.",
+        marathon: "Вам особенно важен День 7 «Мой денежный фокус на 30 дней» и работа со старым напряжением вокруг денег."
+      },
+      focus: {
+        label: "Деньги утекают через потерю фокуса",
+        title: "Ваш главный денежный стоп-слив — потеря денежного фокуса",
+        lead: "может быть много обучений, идей, планов и попыток. Но нет одной конструкции, которую вы спокойно доводите до результата. Энергия распыляется, фундамент не успевает схватиться — и деньги тоже не закрепляются.",
+        losses: ["понятный денежный вектор на ближайший месяц;","завершённость вместо вечной подготовки;","спокойную уверенность в следующем шаге."],
+        firstStep: "Выберите одну денежную цель на ближайшие 7 дней и один самый простой шаг к ней. Не пять шагов. Один.",
+        marathon: "Вам особенно важен День 7 «Мой денежный фокус на 30 дней»."
+      }
+    };
+
+    const questions = [
+      {title:"Когда деньги приходят, что чаще всего происходит дальше?",note:"Выберите вариант, который больше похож на вашу реальность сейчас.",options:[
+        {text:"Они быстро расходятся, и я не всегда понимаю куда.",cat:"chaos"},
+        {text:"Я трачу часть на то, чтобы хоть немного выдохнуть.",cat:"fatigue"},
+        {text:"Сразу находятся чужие нужды, просьбы или обязательства.",cat:"duty"},
+        {text:"Я закрываю старые хвосты, но легче почти не становится.",cat:"debts"}]},
+      {title:"Какая внутренняя мысль сильнее всего влияет на ваши деньги?",note:"Можно выбирать не самую красивую, а самую честную.",options:[
+        {text:"В нашей семье деньги всегда давались тяжело.",cat:"lineage"},
+        {text:"Если я проявлюсь, меня осудят или обесценят.",cat:"visibility"},
+        {text:"Нужно ещё поучиться, а потом уже действовать.",cat:"focus"},
+        {text:"Если я не буду всё контролировать, снова начнётся бардак.",cat:"chaos"}]},
+      {title:"Что сильнее всего забирает ваш ресурс?",note:"Отметьте то, после чего вы чувствуете внутренний слив.",options:[
+        {text:"Постоянное напряжение, после которого хочется покупать или заказывать.",cat:"fatigue"},
+        {text:"Чувство, что я всем что-то должна.",cat:"duty"},
+        {text:"Незакрытые долги, обещания, разговоры или платежи.",cat:"debts"},
+        {text:"Старые фразы вроде «не жили богато» или «много хочешь».",cat:"lineage"}]},
+      {title:"Когда нужно попросить оплату, поднять цену или заявить о себе, что происходит?",note:"Этот вопрос показывает, где деньги могут стопориться перед действием.",options:[
+        {text:"Страшно, что осудят, откажут или скажут, что я недостойна.",cat:"visibility"},
+        {text:"Я начинаю метаться между разными идеями и теряю направление.",cat:"focus"},
+        {text:"Начинаю всё усложнять и теряю ясность.",cat:"chaos"},
+        {text:"Нет сил объяснять свою ценность, хочется спрятаться.",cat:"fatigue"}]},
+      {title:"Какая тема вызывает больше всего напряжения?",note:"Выберите ту, от которой внутри появляется сжатие.",options:[
+        {text:"Сказать «нет» просьбе, когда у меня самой нет ресурса.",cat:"duty"},
+        {text:"Поговорить про долг, обещание или незакрытый платёж.",cat:"debts"},
+        {text:"Разрешить себе хотеть больше, чем было принято в семье.",cat:"lineage"},
+        {text:"Сказать о себе вслух и перестать прятаться.",cat:"visibility"}]},
+      {title:"Что из этого больше похоже на повторяющийся сценарий?",note:"Тот самый круг, из которого хочется выйти.",options:[
+        {text:"Начинаю новое обучение или идею, но не довожу до денег.",cat:"focus"},
+        {text:"Навожу порядок, потом снова всё расползается.",cat:"chaos"},
+        {text:"Держусь-держусь, потом срываюсь в траты или апатию.",cat:"fatigue"},
+        {text:"Помогаю всем, а свои желания опять откладываю.",cat:"duty"}]},
+      {title:"Что труднее всего завершить?",note:"Незавершённость часто держит денежное внимание.",options:[
+        {text:"Закрыть старый долг, разговор или денежную договорённость.",cat:"debts"},
+        {text:"Перестать жить по семейному правилу «деньги — это тяжело».",cat:"lineage"},
+        {text:"Опубликовать предложение, назвать цену или показать экспертность.",cat:"visibility"},
+        {text:"Довести одну идею до понятного денежного результата.",cat:"focus"}]},
+      {title:"Какой первый шаг сейчас кажется самым нужным?",note:"Финальный вопрос фиксирует, куда просится ваше внимание прямо сейчас.",options:[
+        {text:"Разобрать, куда незаметно утекают деньги.",cat:"chaos"},
+        {text:"Перестать компенсировать усталость покупками.",cat:"fatigue"},
+        {text:"Снять с себя лишние «я должна».",cat:"duty"},
+        {text:"Закрыть долги, обещания и подвешенные истории.",cat:"debts"},
+        {text:"Увидеть родовые фразы про деньги и выбрать новый сценарий.",cat:"lineage"},
+        {text:"Перестать прятаться и сделать шаг в проявленность.",cat:"visibility"},
+        {text:"Собрать денежный фокус на ближайшие 30 дней.",cat:"focus"}]}
+    ];
+
+    const startScreen=document.getElementById("startScreen"),infoRow=document.getElementById("infoRow"),marathonAbout=document.getElementById("marathonAbout"),quizCard=document.getElementById("quizCard"),resultCard=document.getElementById("resultCard");
+    const startBtn=document.getElementById("startBtn"),prevBtn=document.getElementById("prevBtn"),nextBtn=document.getElementById("nextBtn"),copyBtn=document.getElementById("copyBtn"),restartBtn=document.getElementById("restartBtn");
+    const progressText=document.getElementById("progressText"),progressBar=document.getElementById("progressBar"),questionTitle=document.getElementById("questionTitle"),questionNote=document.getElementById("questionNote"),optionsEl=document.getElementById("options"),warning=document.getElementById("warning");
+    const userName=document.getElementById("userName"),resultTitle=document.getElementById("resultTitle"),resultLead=document.getElementById("resultLead"),lossList=document.getElementById("lossList"),resultSignal=document.getElementById("resultSignal"),resultSignalBar=document.getElementById("resultSignalBar"),extraZones=document.getElementById("extraZones"),firstStep=document.getElementById("firstStep"),ctaText=document.getElementById("ctaText");
+
+    let currentQuestion=0, answers=new Array(questions.length).fill(null), finalResultKey=null;
+
+    function startQuiz(){
+      startScreen.classList.add("hidden");infoRow.classList.add("hidden");marathonAbout.classList.add("hidden");resultCard.classList.remove("active");quizCard.classList.add("active");currentQuestion=0;renderQuestion();window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    function renderQuestion(){
+      const q=questions[currentQuestion];
+      questionTitle.textContent=q.title;questionNote.textContent=q.note;progressText.textContent=`Вопрос ${currentQuestion+1} из ${questions.length}`;
+      progressBar.style.width=`${((currentQuestion+1)/questions.length)*100}%`;
+      warning.classList.remove("show");optionsEl.innerHTML="";
+      q.options.forEach((option,index)=>{
+        const button=document.createElement("button");
+        button.type="button";button.className="option";button.textContent=option.text;
+        if(answers[currentQuestion]&&answers[currentQuestion].index===index) button.classList.add("selected");
+        button.addEventListener("click",()=>{
+          answers[currentQuestion]={index,cat:option.cat,text:option.text};
+          document.querySelectorAll(".option").forEach(item=>item.classList.remove("selected"));
+          button.classList.add("selected");warning.classList.remove("show");
+        });
+        optionsEl.appendChild(button);
+      });
+      prevBtn.style.visibility=currentQuestion===0?"hidden":"visible";
+      nextBtn.textContent=currentQuestion===questions.length-1?"Узнать результат":"Дальше →";
+    }
+
+    function goNext(){
+      if(!answers[currentQuestion]){warning.classList.add("show");return}
+      if(currentQuestion<questions.length-1){currentQuestion++;renderQuestion();quizCard.scrollIntoView({behavior:"smooth",block:"start"});return}
+      showResult();
+    }
+
+    function goPrev(){
+      if(currentQuestion>0){currentQuestion--;renderQuestion();quizCard.scrollIntoView({behavior:"smooth",block:"start"})}
+    }
+
+    function calculateResult(){
+      const scores={},possibleScores={},lastSeen={},priority=["chaos","fatigue","duty","debts","lineage","visibility","focus"];
+      Object.keys(categories).forEach(key=>{scores[key]=0;possibleScores[key]=0;lastSeen[key]=-1});
+      questions.forEach(q=>q.options.forEach(o=>possibleScores[o.cat]+=1));
+      answers.forEach((a,i)=>{if(a){scores[a.cat]+=1;lastSeen[a.cat]=i}});
+      const sorted=Object.keys(scores).sort((a,b)=>{
+        if(scores[b]!==scores[a]) return scores[b]-scores[a];
+        if(lastSeen[b]!==lastSeen[a]) return lastSeen[b]-lastSeen[a];
+        return priority.indexOf(a)-priority.indexOf(b);
+      });
+      return {key:sorted[0],sorted,scores,possibleScores};
+    }
+
+    function showResult(){
+      const data=calculateResult(),key=data.key,result=categories[key],name=userName.value.trim();
+      finalResultKey=key;quizCard.classList.remove("active");resultCard.classList.remove("active");void resultCard.offsetWidth;resultCard.classList.add("active");
+      resultTitle.textContent=result.title;resultLead.textContent=name?`${name}, ${result.lead}`:`Сейчас ${result.lead}`;
+      lossList.innerHTML="";result.losses.forEach(item=>{const li=document.createElement("li");li.textContent=item;lossList.appendChild(li)});
+      const max=data.possibleScores[key]||1,score=data.scores[key]||0,percent=Math.min(100,Math.round((score/max)*100));
+      resultSignal.textContent=`${score} из ${max}`;resultSignalBar.style.width="0%";setTimeout(()=>{resultSignalBar.style.width=`${percent}%`},150);
+      const additional=data.sorted.filter(item=>item!==key&&data.scores[item]>0).slice(0,2).map(item=>categories[item].label.toLowerCase());
+      extraZones.textContent=additional.length?`Кроме главного сценария, мягко посмотрите ещё на зоны: ${additional.join(" и ")}. Они могут усиливать основной денежный слив.`:"Сейчас результат достаточно сфокусирован: один сценарий проявился сильнее остальных.";
+      firstStep.textContent=result.firstStep;
+      ctaText.textContent=`${result.marathon} На марафоне «Летний денежный стоп-слив» мы 7 дней смотрим, куда утекают деньги, силы и фокус. Без страшилок и без «успешного успеха» — просто честно разбираем, что не работает, и собираем новую опору. Старт — 14 июля 2026. Участие — 490 ₽.`;
+      window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    function makeResultText(){
+      if(!finalResultKey) return "";
+      const result=categories[finalResultKey],name=userName.value.trim();
+      return `Здравствуйте, Людмила! Я прошла диагностику «Где у меня главный денежный стоп-слив».
+
+${name?"Меня зовут: "+name+"\n":""}Мой результат: ${result.label}
+
+${result.lead}
+
+Что этот сценарий может забирать:
+- ${result.losses.join("\n- ")}
+
+Первый шаг:
+${result.firstStep}
+
+Хочу глубже разобраться в марафоне «Летний денежный стоп-слив».`;
+    }
+
+    async function copyResult(){
+      const text=makeResultText();
+      try{await navigator.clipboard.writeText(text);copyBtn.textContent="Результат скопирован"}
+      catch(error){
+        const textarea=document.createElement("textarea");textarea.value=text;textarea.style.position="fixed";textarea.style.opacity="0";document.body.appendChild(textarea);textarea.focus();textarea.select();
+        try{document.execCommand("copy");copyBtn.textContent="Результат скопирован"}catch(copyError){copyBtn.textContent="Не удалось скопировать"}
+        document.body.removeChild(textarea);
+      }
+      setTimeout(()=>{copyBtn.textContent="Скопировать результат"},2200);
+    }
+
+    function restart(){
+      answers=new Array(questions.length).fill(null);currentQuestion=0;finalResultKey=null;
+      resultCard.classList.remove("active");quizCard.classList.remove("active");startScreen.classList.remove("hidden");infoRow.classList.remove("hidden");marathonAbout.classList.remove("hidden");
+      window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    startBtn.addEventListener("click",startQuiz);
+    nextBtn.addEventListener("click",goNext);
+    prevBtn.addEventListener("click",goPrev);
+    copyBtn.addEventListener("click",copyResult);
+    restartBtn.addEventListener("click",restart);
+  </script>
+</body>
+</html>
